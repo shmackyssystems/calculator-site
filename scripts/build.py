@@ -22,7 +22,7 @@ def field(row):
  k,label,val,lo,hi=row
  return f'<label for="{k}">{escape(label)}<input id="{k}" name="{k}" type="number" inputmode="decimal" min="{lo}" max="{hi}" step="'+('1' if k=='coats' else 'any')+f'" value="{val}" required></label>'
 share='<div class="share"><button type="button" id="copy">Copy estimate</button><button type="button" class="secondary" id="share">Share estimate</button></div><p id="share-status" class="share-status" role="status"></p><div id="share-fallback" class="share-fallback" hidden></div>'
-concrete_panel = '<section class="method" aria-labelledby="worked-example"><h2 id="worked-example">How many 80 lb concrete bags for a 10 × 10 slab?</h2><p>A 10 ft × 10 ft slab poured 4 in thick takes <strong>1.23 cubic yards</strong> of concrete, or <strong>56 bags</strong> at a yield of 0.60 cubic feet per bag. With a 10% allowance, plan for <strong>1.36 cubic yards or 62 bags</strong>. Bag yields vary by product.</p><div class="form-buttons"><button type="button" data-example="0">Use the 10 × 10 example</button><button type="button" class="secondary" data-example="10">Use example with 10% extra</button></div><details class="demo"><summary>Watch the 23-second walkthrough</summary><video controls playsinline preload="none" width="360" height="640" aria-label="Silent concrete estimate walkthrough with on-screen instructions"><source src="https://yardandbuildcalc.com/assets/concrete-10x10-demo.mp4" type="video/mp4"></video><p>The video repeats the numbers above, without audio. <a href="https://yardandbuildcalc.com/assets/concrete-10x10-demo.mp4">Download the DIY demo</a>.</p></details><p class="hint">We count visits, completed estimates, and shopping-list copies without recording measurements or using cookies for these counts. Do Not Track and Global Privacy Control are respected.</p></section>'
+concrete_panel = '<section class="method" aria-labelledby="worked-example"><h2 id="worked-example">How many 80 lb concrete bags for a 10 × 10 slab?</h2><p>A 10 ft × 10 ft slab poured 4 in thick takes <strong>1.23 cubic yards</strong> of concrete, or <strong>56 bags</strong> at a yield of 0.60 cubic feet per bag. With a 10% allowance, plan for <strong>1.36 cubic yards or 62 bags</strong>. Bag yields vary by product.</p><div class="form-buttons"><button type="button" data-example="0">Use the 10 × 10 example</button><button type="button" class="secondary" data-example="10">Use example with 10% extra</button></div><details class="demo"><summary>Watch the 23-second walkthrough</summary><video controls playsinline preload="none" width="360" height="640" aria-label="Silent concrete estimate walkthrough with on-screen instructions"><source src="/assets/concrete-10x10-demo.mp4" type="video/mp4"></video><p>The video repeats the numbers above, without audio. <a href="/assets/concrete-10x10-demo.mp4">Download the DIY demo</a>.</p></details></section>'
 css += '.demo{margin-top:1rem}.demo video{display:block;width:min(100%,320px);height:auto;aspect-ratio:9/16;background:var(--blue);margin-top:.7rem}button:disabled{opacity:.55;cursor:default} .measure{scroll-margin:1rem}'
 client=r'''
 const $=id=>document.getElementById(id),form=$('estimate');
@@ -31,13 +31,7 @@ const fmt=x=>x>0&&x<.01?'< 0.01':nf.format(x);
 const roundUp=x=>Math.max(1,Math.ceil(x-Number.EPSILON*Math.max(1,x)*4));
 const ids=INPUTS; const label=TITLE; const target=CANONICAL;
 const calc=x=>{FORMULA};
-const concrete=ids.includes('yield'),recorded=new Set();
-function report(name){
- if(!concrete||location.hostname!=='yardandbuildcalc.com'||navigator.globalPrivacyControl||navigator.doNotTrack==='1'||recorded.has(name))return;
- recorded.add(name);
- fetch('/api/engagement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event:name}),keepalive:true}).catch(()=>{});
-}
-report('visit');
+const concrete=ids.includes('yield');
 const params=new URLSearchParams(location.search);
 for(const id of ids){const e=$(id),v=params.get(id);if(v!==null&&/^\d+(\.\d+)?$/.test(v)){const old=e.value;e.value=v;if(!e.checkValidity())e.value=old;}}
 let last=null;
@@ -55,8 +49,8 @@ function render(){
 function payload(){const q=new URLSearchParams(ids.map(id=>[id,$(id).value]));const url=target+'?'+q;
 const text=concrete?['CONCRETE SHOPPING LIST',`${$('primary').textContent} bags at ${$('yield').value} cu ft per bag, or ${last[1]} ready mix`,`${$('length').value} ft × ${$('width').value} ft × ${$('depth').value} in slab`,`${$('extra').value}% extra included. Verify bag yield before buying.`].join('\n'):label+': '+$('primary').textContent+' '+$('units').textContent+'; '+last[1]+'; '+last[2]+'.';return {url,text};}
 
-async function shareResult(kind){if(!last)return;const p=payload();try{if(kind==='share'&&navigator.share){await navigator.share({title:label,text:p.text,url:p.url});return;}await navigator.clipboard.writeText(p.text+'\n'+p.url);$('share-status').textContent=concrete?'Copied shopping list and link.':'Copied estimate and link.';report('copy');}catch(e){if(e.name==='AbortError')return;const f=$('share-fallback');f.hidden=false;f.textContent=p.text+'\n'+p.url;$('share-status').textContent='Copy the estimate and link below.';}}
-form.addEventListener('input',()=>{render();if(last)report('estimate');});form.addEventListener('submit',e=>{e.preventDefault();render();if(last)report('estimate');});document.querySelectorAll('[data-example]').forEach(b=>b.addEventListener('click',()=>{form.reset();$('extra').value=b.dataset.example;render();if(last)report('estimate');form.scrollIntoView({block:'start',behavior:'auto'});$('length').focus({preventScroll:true});}));form.addEventListener('reset',()=>setTimeout(render,0));$('copy').onclick=()=>shareResult('copy');$('share').onclick=()=>shareResult('share');render();
+async function shareResult(kind){if(!last)return;const p=payload();try{if(kind==='share'&&navigator.share){await navigator.share({title:label,text:p.text,url:p.url});return;}await navigator.clipboard.writeText(p.text+'\n'+p.url);$('share-status').textContent=concrete?'Copied shopping list and link.':'Copied estimate and link.';}catch(e){if(e.name==='AbortError')return;const f=$('share-fallback');f.hidden=false;f.textContent=p.text+'\n'+p.url;$('share-status').textContent='Copy the estimate and link below.';}}
+form.addEventListener('input',()=>{render();});form.addEventListener('submit',e=>{e.preventDefault();render();});document.querySelectorAll('[data-example]').forEach(b=>b.addEventListener('click',()=>{form.reset();$('extra').value=b.dataset.example;render();form.scrollIntoView({block:'start',behavior:'auto'});$('length').focus({preventScroll:true});}));form.addEventListener('reset',()=>setTimeout(render,0));$('copy').onclick=()=>shareResult('copy');$('share').onclick=()=>shareResult('share');render();
 '''
 for k,c in C.items():
  url=f'{site}/{k}-calculator/'

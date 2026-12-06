@@ -7,13 +7,7 @@ const fmt=x=>x>0&&x<.01?'< 0.01':nf.format(x);
 const roundUp=x=>Math.max(1,Math.ceil(x-Number.EPSILON*Math.max(1,x)*4));
 const ids=["length", "width", "depth", "density", "extra"]; const label="Gravel calculator"; const target="https://yardandbuildcalc.com/gravel-calculator/";
 const calc=x=>{const area=x.length*x.width,v=area*x.depth/12*(1+x.extra/100);return [fmt(v/27),fmt(v*x.density/2000)+" US tons",fmt(v)+" cu ft",fmt(area)+" sq ft"];};
-const concrete=ids.includes('yield'),recorded=new Set();
-function report(name){
- if(!concrete||location.hostname!=='yardandbuildcalc.com'||navigator.globalPrivacyControl||navigator.doNotTrack==='1'||recorded.has(name))return;
- recorded.add(name);
- fetch('/api/engagement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event:name}),keepalive:true}).catch(()=>{});
-}
-report('visit');
+const concrete=ids.includes('yield');
 const params=new URLSearchParams(location.search);
 for(const id of ids){const e=$(id),v=params.get(id);if(v!==null&&/^\d+(\.\d+)?$/.test(v)){const old=e.value;e.value=v;if(!e.checkValidity())e.value=old;}}
 let last=null;
@@ -31,6 +25,6 @@ function render(){
 function payload(){const q=new URLSearchParams(ids.map(id=>[id,$(id).value]));const url=target+'?'+q;
 const text=concrete?['CONCRETE SHOPPING LIST',`${$('primary').textContent} bags at ${$('yield').value} cu ft per bag, or ${last[1]} ready mix`,`${$('length').value} ft × ${$('width').value} ft × ${$('depth').value} in slab`,`${$('extra').value}% extra included. Verify bag yield before buying.`].join('\n'):label+': '+$('primary').textContent+' '+$('units').textContent+'; '+last[1]+'; '+last[2]+'.';return {url,text};}
 
-async function shareResult(kind){if(!last)return;const p=payload();try{if(kind==='share'&&navigator.share){await navigator.share({title:label,text:p.text,url:p.url});return;}await navigator.clipboard.writeText(p.text+'\n'+p.url);$('share-status').textContent=concrete?'Copied shopping list and link.':'Copied estimate and link.';report('copy');}catch(e){if(e.name==='AbortError')return;const f=$('share-fallback');f.hidden=false;f.textContent=p.text+'\n'+p.url;$('share-status').textContent='Copy the estimate and link below.';}}
-form.addEventListener('input',()=>{render();if(last)report('estimate');});form.addEventListener('submit',e=>{e.preventDefault();render();if(last)report('estimate');});document.querySelectorAll('[data-example]').forEach(b=>b.addEventListener('click',()=>{form.reset();$('extra').value=b.dataset.example;render();if(last)report('estimate');form.scrollIntoView({block:'start',behavior:'auto'});$('length').focus({preventScroll:true});}));form.addEventListener('reset',()=>setTimeout(render,0));$('copy').onclick=()=>shareResult('copy');$('share').onclick=()=>shareResult('share');render();
+async function shareResult(kind){if(!last)return;const p=payload();try{if(kind==='share'&&navigator.share){await navigator.share({title:label,text:p.text,url:p.url});return;}await navigator.clipboard.writeText(p.text+'\n'+p.url);$('share-status').textContent=concrete?'Copied shopping list and link.':'Copied estimate and link.';}catch(e){if(e.name==='AbortError')return;const f=$('share-fallback');f.hidden=false;f.textContent=p.text+'\n'+p.url;$('share-status').textContent='Copy the estimate and link below.';}}
+form.addEventListener('input',()=>{render();});form.addEventListener('submit',e=>{e.preventDefault();render();});document.querySelectorAll('[data-example]').forEach(b=>b.addEventListener('click',()=>{form.reset();$('extra').value=b.dataset.example;render();form.scrollIntoView({block:'start',behavior:'auto'});$('length').focus({preventScroll:true});}));form.addEventListener('reset',()=>setTimeout(render,0));$('copy').onclick=()=>shareResult('copy');$('share').onclick=()=>shareResult('share');render();
 </script></body></html>
